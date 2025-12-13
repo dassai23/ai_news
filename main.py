@@ -24,7 +24,7 @@ clock = pygame.time.Clock()
 
 # --- Load Assets ---
 def load_animal_images():
-    """Load all animal images from the assets/animals directory."""
+    """Load and scale all animal images from the assets/animals directory, preserving aspect ratio."""
     images = []
     path = "assets/animals"
     if not os.path.exists(path):
@@ -34,10 +34,28 @@ def load_animal_images():
     for filename in os.listdir(path):
         if filename.endswith(('.png', '.jpg', '.jpeg')):
             try:
-                img = pygame.image.load(os.path.join(path, filename)).convert_alpha()
-                img = pygame.transform.scale(img, (hole_size, hole_size))
-                img.set_colorkey(img.get_at((0,0))) # Assuming top-left pixel is background
-                images.append(img)
+                original_img = pygame.image.load(os.path.join(path, filename)).convert_alpha()
+
+                # Preserve aspect ratio
+                original_rect = original_img.get_rect()
+                if original_rect.width > original_rect.height:
+                    new_width = hole_size
+                    new_height = int(original_rect.height * (new_width / original_rect.width))
+                else:
+                    new_height = hole_size
+                    new_width = int(original_rect.width * (new_height / original_rect.height))
+
+                scaled_img = pygame.transform.smoothscale(original_img, (new_width, new_height))
+
+                # Create a new square surface with a transparent background
+                padded_surface = pygame.Surface((hole_size, hole_size), pygame.SRCALPHA)
+                padded_surface.fill((0, 0, 0, 0)) # Fill with transparent color
+
+                # Blit the scaled image onto the center of the padded surface
+                blit_rect = scaled_img.get_rect(center=(hole_size // 2, hole_size // 2))
+                padded_surface.blit(scaled_img, blit_rect)
+
+                images.append(padded_surface)
             except pygame.error as e:
                 print(f"Could not load image '{filename}': {e}")
 
@@ -252,7 +270,8 @@ def main_menu():
 
     while True:
         screen.fill(BACKGROUND_COLOR)
-        draw_text("Whack-a-Panda", LARGE_FONT_SIZE, TEXT_COLOR, screen, SCREEN_WIDTH/2, 100)
+        draw_text("Whack-a-Mole", LARGE_FONT_SIZE, TEXT_COLOR, screen, SCREEN_WIDTH/2, 100)
+        draw_text("Select Difficulty", FONT_SIZE + 10, TEXT_COLOR, screen, SCREEN_WIDTH/2, 180)
 
         # Draw buttons
         for difficulty, rect in buttons.items():
@@ -268,7 +287,7 @@ def main_menu():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 for difficulty, rect in buttons.items():
                     if rect.collidepoint(event.pos):
-                        game_loop(difficulty) # Start the game with selected difficulty
+                        game_loop(difficulty)
 
 
 if __name__ == "__main__":
